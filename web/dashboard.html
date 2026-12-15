@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shorts Remote – PC dashboard</title><link rel="stylesheet" href="/style.css">
+<style>main{max-width:900px}table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left;border-bottom:1px solid #232733}#qr{background:#fff;padding:8px;border-radius:12px;width:240px;height:240px}</style></head>
+<body><main>
+<h2>Shorts Remote — PC dashboard</h2>
+<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap">
+  <div><img id="qr" alt="Pairing QR" hidden></div>
+  <div class="grow"><p>Phone address: <b id="url">…</b></p><p>Pairing code: <b id="code" style="font-size:28px;letter-spacing:4px">—</b> <span id="ttl" class="mut"></span></p>
+  <button id="newcode">Generate pairing QR / code</button><p class="mut">Codes are single-use and expire in 5 minutes. Scan with the phone camera.</p></div></div></div>
+<h3>Paired devices</h3><div class="card"><table><thead><tr><th>Device</th><th>Status</th><th>Last seen</th><th></th></tr></thead><tbody id="devs"></tbody></table></div>
+<h3>Active jobs</h3><div class="card" id="jobs">none</div>
+</main><script src="/dashboard.js"></script></body></html>
