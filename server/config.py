@@ -23,7 +23,7 @@ class Settings:
     ollama_url: str = os.getenv("SHORTS_OLLAMA_URL", "")
     ollama_model: str = os.getenv("SHORTS_OLLAMA_MODEL", "llama3.1")
     # "package.module:ClassName" of the real pipeline; default is the simulated one.
-    pipeline: str = os.getenv("SHORTS_PIPELINE", "server.pipeline:SimulatedPipeline")
+    pipeline: str = os.getenv("SHORTS_PIPELINE", "server.real_pipeline:RealPipeline")
 
     def __post_init__(self):
         self.data_dir.mkdir(parents=True, exist_ok=True)

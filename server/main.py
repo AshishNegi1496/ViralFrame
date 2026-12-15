@@ -1,5 +1,5 @@
 """HTTP API for the phone remote. Contains no AI/render logic: it talks to `Jobs`/`Pipeline`."""
-import asyncio, io, json
+import asyncio, io, json, uuid
 from pathlib import Path
 from typing import Optional
 import qrcode
@@ -13,6 +13,7 @@ from .config import Settings
 from .db import DB
 from .jobs import Jobs
 from .media import MediaLibrary
+from . import metrics
 from .uploads import Uploads
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -108,6 +109,10 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
     def dashboard_js(request: Request):
         require_admin(request)
         return FileResponse(WEB / "dashboard.js", media_type="text/javascript")
+
+    @app.get("/api/system")
+    def system(d=dev):
+        return metrics.collect(db, cfg.data_dir)
 
     # ---- devices --------------------------------------------------------------------
     @app.get("/api/devices")
@@ -206,6 +211,15 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
     @app.get("/api/jobs/{jid}")
     def get_job(jid: str, d=dev):
         return jobs.public(_job(jid))
+
+    @app.delete("/api/jobs/{jid}")
+    def delete_job(jid: str, d=dev):
+        """Direct delete for the UI (which asks the user to confirm first). Audited like command-driven deletes."""
+        _job(jid)
+        if not jobs.delete(jid):
+            raise HTTPException(409, "Stop the job before deleting it")
+        cmds._audit(uuid.uuid4().hex[:12], d["id"], "delete project (UI)", {"op": "delete_job", "job_id": jid}, "executed")
+        return {"deleted": jid}
 
     @app.post("/api/jobs/{jid}/stop")
     def stop(jid: str, d=dev):

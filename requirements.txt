@@ -6,3 +6,4 @@ qrcode
 cryptography
 httpx
 pytest
+psutil

@@ -82,7 +82,8 @@ def main():
     if a.port: cfg.port = a.port
     if a.local:
         app = create_app(cfg)
-        print(f"\n  Shorts Remote (browser-only) -> http://localhost:{cfg.port}\n  Open that link in your browser. No pairing needed.\n")
+        print(f"\n  Shorts Remote (browser-only) -> http://localhost:{cfg.port}\n  Open that link in your browser. No pairing needed.")
+        print(f"  Pipeline: {cfg.pipeline}   (videos are saved in {cfg.data_dir / 'outputs'})\n")
         return uvicorn.run(app, host="127.0.0.1", port=cfg.port, proxy_headers=False, server_header=False)
     ip, name, ssl = None, None, {}
     if a.tailscale:

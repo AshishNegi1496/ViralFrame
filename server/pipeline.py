@@ -57,7 +57,7 @@ class SimulatedPipeline:
                      "narration": f"Scene {i+1} narration"} for i, m in enumerate(ctx.media[:8])]
         ctx.report("story", 1.0, "Story ready", story=story, timeline=timeline)
         for i in range(10):
-            ctx.report("voiceover", (i + 1) / 10, f"Voice: {p.get('voice', {}).get('name', 'default')}")
+            ctx.report("voiceover", (i + 1) / 10, f"Voice: {(p.get('voice') or {}).get('name') or (p.get('voice') or {}).get('gender') or 'default'}")
             time.sleep(0.15)
         for i in range(20):
             ctx.report("rendering", (i + 1) / 20, "FFmpeg encoding")

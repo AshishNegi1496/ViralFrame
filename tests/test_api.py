@@ -8,7 +8,7 @@ from server.main import create_app
 
 @pytest.fixture()
 def env(tmp_path):
-    cfg = Settings(data_dir=tmp_path)
+    cfg = Settings(data_dir=tmp_path, pipeline="server.pipeline:SimulatedPipeline")
     app = create_app(cfg)
     c = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50000))   # loopback client => admin allowed
     return app, c
@@ -190,3 +190,25 @@ def test_local_login_loopback_only(env):
     from fastapi.testclient import TestClient
     remote = TestClient(app, client=("192.168.1.50", 1234))
     assert remote.post("/api/local-login").status_code == 403
+
+
+def test_system_metrics(env):
+    app, c = env
+    assert c.get("/api/system").status_code == 401
+    h = pair(app, c)
+    d = c.get("/api/system", headers=h).json()
+    assert {"system", "gpus", "jobs", "stage_latency_s", "activity", "media"} <= set(d) and len(d["activity"]) == 7
+
+
+def test_delete_project(env):
+    app, c = env
+    h = pair(app, c)
+    assert c.delete("/api/jobs/nope", headers=h).status_code == 404
+    mid = upload(c, h, "a.jpg", jpeg()).json()["media_id"]
+    jid = c.post("/api/commands", headers=h, json={"text": "make a video", "selected_media_ids": [mid]}).json()["job"]["id"]
+    assert c.delete(f"/api/jobs/{jid}", headers=h).status_code == 409        # still running
+    wait(c, h, jid)
+    assert c.delete(f"/api/jobs/{jid}").status_code == 401                   # needs auth
+    assert c.delete(f"/api/jobs/{jid}", headers=h).status_code == 200
+    assert c.get(f"/api/jobs/{jid}", headers=h).status_code == 404
+    assert all(j["id"] != jid for j in c.get("/api/jobs", headers=h).json())
