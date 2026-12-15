@@ -37,25 +37,25 @@ The default `SimulatedPipeline` only fakes progress. It renders a placeholder MP
 
 ## Security model
 
-| Concern | Control |
-|---|---|
-| Who can connect | One-time 8-digit code (5 min, 5 tries, per-IP lockout), created only from the host PC |
-| Sessions | 256-bit random device token. Only its SHA-256 is stored. Revocable per device (PC dashboard or phone) |
-| Cookie vs header | State-changing requests need the `Authorization` header. The HttpOnly SameSite=Strict cookie works for GET only (img/video/SSE), so there is no cross-site forgery |
-| Admin endpoints | `/admin/*` and `/dashboard` work only for direct loopback connections. They are refused if any proxy header is present, so tunnels and reverse proxies can't reach them |
-| Exposed surface | No `/docs` or OpenAPI. No model, DB or shell endpoints. Pre-auth surface is the static PWA and `/api/pair` |
-| Files | Extension allowlist, magic-byte check, size cap, sanitized names. Media is served only from the uploads dir and configured library dirs |
-| Commands | The LLM or rules can only emit one of 9 typed pydantic commands. Dispatch is a fixed table with no shell, SQL or Python. Delete and YouTube publish need explicit confirmation. Every command is audited (`/admin/audit`) |
-| Phone gallery | Only files you pick in the system file picker are read. Nothing is scanned |
+| Concern          | Control                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who can connect  | One-time 8-digit code (5 min, 5 tries, per-IP lockout), created only from the host PC                                                                                                                                     |
+| Sessions         | 256-bit random device token. Only its SHA-256 is stored. Revocable per device (PC dashboard or phone)                                                                                                                     |
+| Cookie vs header | State-changing requests need the `Authorization` header. The HttpOnly SameSite=Strict cookie works for GET only (img/video/SSE), so there is no cross-site forgery                                                        |
+| Admin endpoints  | `/admin/*` and `/dashboard` work only for direct loopback connections. They are refused if any proxy header is present, so tunnels and reverse proxies can't reach them                                                   |
+| Exposed surface  | No `/docs` or OpenAPI. No model, DB or shell endpoints. Pre-auth surface is the static PWA and `/api/pair`                                                                                                                |
+| Files            | Extension allowlist, magic-byte check, size cap, sanitized names. Media is served only from the uploads dir and configured library dirs                                                                                   |
+| Commands         | The LLM or rules can only emit one of 9 typed pydantic commands. Dispatch is a fixed table with no shell, SQL or Python. Delete and YouTube publish need explicit confirmation. Every command is audited (`/admin/audit`) |
+| Phone gallery    | Only files you pick in the system file picker are read. Nothing is scanned                                                                                                                                                |
 
 ### Local Wi-Fi: use HTTPS
 
 Plain HTTP on Wi-Fi lets others on the network sniff the token. Service workers and PWA install also need a secure context.
 
-* Default `--` self-signed cert: encrypted, but the phone warns once. Browsers may refuse install/service worker on an untrusted cert.
-* Better: [`mkcert`](https://github.com/FiloSottile/mkcert). Install its root CA on the phone, then
+- Default `--` self-signed cert: encrypted, but the phone warns once. Browsers may refuse install/service worker on an untrusted cert.
+- Better: [`mkcert`](https://github.com/FiloSottile/mkcert). Install its root CA on the phone, then
   `mkcert <pc-lan-ip>` and run with `--certfile ... --keyfile ...`.
-* Don't forward router ports to the internet.
+- Don't forward router ports to the internet.
 
 ### Company Wi-Fi / away from home: Tailscale (recommended)
 
@@ -72,25 +72,26 @@ encrypted link between your own devices and works on any network, with no router
 Manual alternative:
 
 Install Tailscale on the PC and the phone, with no port forwarding. Then either:
-* `python -m server.run --host 127.0.0.1 --http` and `tailscale serve --https=443 localhost:8443`, which gives a real
+
+- `python -m server.run --host 127.0.0.1 --http` and `tailscale serve --https=443 localhost:8443`, which gives a real
   `https://<pc>.<tailnet>.ts.net` certificate, reachable only by your tailnet. Because `tailscale serve` adds proxy
   headers, admin endpoints stay host-only. Or
-* run with `--certfile/--keyfile` from `tailscale cert` and open `https://<pc>.<tailnet>.ts.net:8443`.
+- run with `--certfile/--keyfile` from `tailscale cert` and open `https://<pc>.<tailnet>.ts.net:8443`.
 
 Pair from the PC dashboard as usual. The QR points to the address in `app.state.public_url`. When using Tailscale,
 type the tailnet URL plus `/#pair=<code>` on the phone.
 
 ## Behaviour notes
 
-* **Resumable uploads:** the phone sends 4 MB chunks at explicit offsets. After a network drop it asks the server
+- **Resumable uploads:** the phone sends 4 MB chunks at explicit offsets. After a network drop it asks the server
   how much it has, then continues. Re-selecting the same file after closing the browser also resumes it.
-* **Jobs survive disconnects:** status, story, timeline and the event log live in SQLite. SSE replays missed
+- **Jobs survive disconnects:** status, story, timeline and the event log live in SQLite. SSE replays missed
   events (`Last-Event-ID`). The UI also polls as a fallback. A job running when the PC server restarts is marked
   failed with a Retry button.
-* **ETA** is shown only for voice-over and rendering, once there is enough progress to extrapolate.
-* **Modifications** ("make it 45s", "regenerate the ending", "female voice") create a new job linked to the
+- **ETA** is shown only for voice-over and rendering, once there is enough progress to extrapolate.
+- **Modifications** ("make it 45s", "regenerate the ending", "female voice") create a new job linked to the
   original with the change applied. The original stays available.
-* YouTube publishing is wired to the confirmation flow, but returns "not configured" until you add an uploader.
+- YouTube publishing is wired to the confirmation flow, but returns "not configured" until you add an uploader.
 
 ## Tests
 
